@@ -1,5 +1,8 @@
 # Rust
-/target
+# Match the cargo build dir at any depth (the crate lives in backend/).
+target/
+
+# Cargo.lock is committed for this binary (reproducible builds).
 
 # Environment
 .env

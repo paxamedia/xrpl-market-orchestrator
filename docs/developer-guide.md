@@ -18,8 +18,9 @@ This guide covers setup, extension points, and testing for the xrpl-market-orche
 |----------|-------------|
 | `XRPL_WS_URL` | XRPL WebSocket endpoint (e.g. `wss://xrplcluster.com`, `wss://s.altnet.rippletest.net:51233`) |
 | `XRPL_RELAYER_SEED` | Settlement account seed for signing EscrowFinish and EscrowCancel |
-| `XRPL_TOKEN_ISSUER` | Token issuer address (when using issued tokens) |
+| `XRPL_TOKEN_ISSUER` | Token issuer address (when using issued tokens; optional) |
 | `XRPL_PLATFORM_POOL_ADDRESS` | Destination address for escrowed funds |
+| `XRPL_CONFIRMATION_DEPTH` | Validated-ledger confirmations before finality (optional; default 1) |
 
 ---
 
@@ -58,10 +59,10 @@ Starts the Ledger Listener and exposes the API for ConditionEvaluator triggers a
 
 ### Adding a ConditionEvaluator policy
 
-1. Implement a policy in `backend/src/policy/condition_evaluator.rs` (or a new module).
+1. Implement the `ConditionEvaluator` trait in a new module under `backend/src/policy/` (see `time_based.rs` for the bundled reference policy).
 2. Consume `registry_snapshot` and `external_data_ref` / `external_data_value`.
 3. Produce deterministic `release` / `cancel` / `hold` per [condition-evaluator.md](condition-evaluator.md).
-4. Register the policy with the engine.
+4. Register the policy with the engine in `main.rs`.
 
 ### Registry storage
 

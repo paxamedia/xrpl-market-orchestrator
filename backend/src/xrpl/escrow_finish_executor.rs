@@ -83,3 +83,81 @@ pub enum ExecutorError {
     #[error("invalid state for escrow {0}: {1}")]
     InvalidState(String, String),
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::storage::{EscrowRecord, InMemoryRegistry};
+    use chrono::Utc;
+
+    async fn registry_with(state: SettlementState) -> Arc<InMemoryRegistry> {
+        let registry = Arc::new(InMemoryRegistry::new());
+        registry
+            .insert(EscrowRecord {
+                escrow_id: "HASH:5".to_string(),
+                source_account: "rOwner".to_string(),
+                destination_account: "rDest".to_string(),
+                amount: "1000000".to_string(),
+                currency: "XRP".to_string(),
+                finish_after: Some(1),
+                cancel_after: 2,
+                condition: "A0".to_string(),
+                condition_reference: "ref".to_string(),
+                status: Status::Locked,
+                settlement_state: state,
+                created_at: Utc::now(),
+                updated_at: Utc::now(),
+                finish_tx_hash: None,
+                cancel_tx_hash: None,
+            })
+            .await
+            .unwrap();
+        registry
+    }
+
+    fn input() -> EscrowFinishInput {
+        EscrowFinishInput {
+            owner: "rOwner".to_string(),
+            offer_sequence: 5,
+            condition: "A0".to_string(),
+            fulfillment: "FF".to_string(),
+        }
+    }
+
+    #[tokio::test]
+    async fn finishes_queued_escrow() {
+        let registry = registry_with(SettlementState::QueuedFinish).await;
+        let exec = EscrowFinishExecutor::new(registry.clone(), "seed");
+        let tx = exec.execute(input()).await.unwrap();
+        assert!(tx.starts_with("FINISH_"));
+        let got = registry.get_by_id("HASH:5").await.unwrap().unwrap();
+        assert_eq!(got.status, Status::Released);
+        assert_eq!(got.finish_tx_hash, Some(tx));
+    }
+
+    #[tokio::test]
+    async fn execute_is_idempotent() {
+        let registry = registry_with(SettlementState::QueuedFinish).await;
+        let exec = EscrowFinishExecutor::new(registry.clone(), "seed");
+        let first = exec.execute(input()).await.unwrap();
+        // Second call must short-circuit on the stored tx hash, not resubmit or error.
+        let second = exec.execute(input()).await.unwrap();
+        assert_eq!(first, second);
+    }
+
+    #[tokio::test]
+    async fn rejects_non_queued_state() {
+        let registry = registry_with(SettlementState::AwaitingEvaluation).await;
+        let exec = EscrowFinishExecutor::new(registry, "seed");
+        let err = exec.execute(input()).await;
+        assert!(matches!(err, Err(ExecutorError::InvalidState(_, _))));
+    }
+
+    #[tokio::test]
+    async fn errors_when_escrow_missing() {
+        let registry = Arc::new(InMemoryRegistry::new());
+        let exec = EscrowFinishExecutor::new(registry, "seed");
+        let err = exec.execute(input()).await;
+        assert!(matches!(err, Err(ExecutorError::NotFound(_))));
+    }
+}

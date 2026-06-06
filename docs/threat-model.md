@@ -1,6 +1,6 @@
 # Threat Model
 
-This document identifies assets, threats, and mitigations for the xrpl-market-orchestrator. A threat model separates serious infrastructure from hobby projects.
+This document identifies the assets, threats, and mitigations for the xrpl-market-orchestrator.
 
 ---
 

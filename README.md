@@ -1,6 +1,10 @@
 # xrpl-market-orchestrator
 
-> Reference Rust implementation of an off-chain engine that coordinates XRPL escrows. Settles via native EscrowFinish and EscrowCancel. Designed to be auditable, non-custodial, and extensible as an industry-standard orchestrator.
+> Reference Rust implementation of an off-chain engine that coordinates XRPL escrows. Settles via native EscrowFinish and EscrowCancel. Designed to be auditable, non-custodial, and extensible.
+
+[![CI](https://github.com/paxamedia/xrpl-market-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/paxamedia/xrpl-market-orchestrator/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/rust-stable-orange.svg)](https://www.rust-lang.org)
 
 ---
 
@@ -17,7 +21,7 @@ The **xrpl-market-orchestrator** coordinates participants who lock value in XRP 
 
 ---
 
-## Minimum credible release
+## Core components
 
 | Component | Specification |
 |-----------|---------------|
@@ -78,9 +82,17 @@ xrpl-market-orchestrator/
 
 ## Quick start
 
-1. Copy `.env.example` to `.env` and set required variables.
-2. Use the [XRPL testnet faucet](https://faucet.altnet.rippletest.net/) to generate development credentials.
-3. Run `cd backend && cargo build` to generate `Cargo.lock` (commit it for reproducible builds), then `cargo run`.
+```bash
+cp .env.example .env     # set XRPL_RELAYER_SEED and XRPL_PLATFORM_POOL_ADDRESS
+cd backend
+cargo build
+cargo test
+cargo run
+```
+
+Generate development credentials with the [XRPL testnet faucet](https://faucet.altnet.rippletest.net/).
+
+The engine ships with a default deterministic [time-based policy](docs/condition-evaluator.md) and drives the EscrowFinish / EscrowCancel executors end to end. Plug in your own `ConditionEvaluator` for oracle- or manual-based release/cancel. The ledger WebSocket transport and on-chain submission are placeholders in this reference build — see the [developer guide](docs/developer-guide.md).
 
 ---
 

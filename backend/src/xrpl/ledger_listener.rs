@@ -4,7 +4,6 @@
 use crate::storage::{EscrowRecord, SettlementState, Status};
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
 use tokio::sync::broadcast;
 use tracing::info;
 
@@ -32,10 +31,7 @@ pub struct EscrowCreateConfirmedPayload {
 }
 
 impl EscrowCreateConfirmedPayload {
-    pub fn to_escrow_record(
-        &self,
-        condition_reference: impl Into<String>,
-    ) -> EscrowRecord {
+    pub fn to_escrow_record(&self, condition_reference: impl Into<String>) -> EscrowRecord {
         let escrow_id = format!("{}:{}", self.tx_hash, self.sequence);
         let now = Utc::now();
         EscrowRecord {
@@ -75,7 +71,10 @@ pub struct LedgerListener {
 }
 
 impl LedgerListener {
-    pub fn new(ws_url: impl Into<String>, confirmation_depth: u32) -> (Self, broadcast::Receiver<LedgerEvent>) {
+    pub fn new(
+        ws_url: impl Into<String>,
+        confirmation_depth: u32,
+    ) -> (Self, broadcast::Receiver<LedgerEvent>) {
         let (event_tx, event_rx) = broadcast::channel(256);
         (
             Self {
@@ -101,7 +100,10 @@ impl LedgerListener {
     /// filters EscrowCreate/Finish/Cancel, emits events. Placeholder: actual WebSocket
     /// connection would go here. See xrpl-rs or similar for production.
     pub async fn run(&self) {
-        info!("ledger listener starting ws_url={}", self.ws_url);
+        info!(
+            "ledger listener starting ws_url={} confirmation_depth={}",
+            self.ws_url, self.confirmation_depth
+        );
         // Placeholder: in production, connect to XRPL WebSocket, subscribe to
         // ledger + transactions streams, parse tx types, emit LedgerEvent.
         tokio::time::sleep(tokio::time::Duration::from_secs(86400)).await;

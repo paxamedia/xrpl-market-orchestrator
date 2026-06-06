@@ -21,9 +21,3 @@ This document describes how the xrpl-market-orchestrator operates. It is informa
 | Before EscrowFinish | None. Funds in XRPL escrow. |
 | At EscrowFinish | Settlement account receives released funds; engine submits Payment transactions. |
 | After payouts | Settlement account balance returns to baseline. |
-
----
-
-## Tone
-
-Neutral. Informative. Calm. The engine is infrastructure. It is reusable. It is foundational. It does not take a position on regulatory classification.

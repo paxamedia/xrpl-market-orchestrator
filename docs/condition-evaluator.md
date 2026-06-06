@@ -49,11 +49,18 @@ It produces a **deterministic output** per escrow: `release`, `cancel`, or `hold
 
 ---
 
+## Default implementation
+
+The engine ships with `policy::TimeBasedEvaluator` as the bundled default
+(`backend/src/policy/time_based.rs`). It implements the time-based policy below:
+`now` is supplied as `external_data_value` (a Ripple epoch) so the evaluator never
+reads the system clock and stays deterministic.
+
 ## Extensibility
 
-Operators plug in evaluation policies. Examples (illustrative only):
+Operators plug in evaluation policies. Examples:
 
-- **Time-based** — `external_data_ref = "time"`; release if `ripple_epoch >= finish_after`; cancel if `ripple_epoch > cancel_after`.
+- **Time-based** (the bundled default) — `release` when `finish_after <= now <= cancel_after`; `cancel` when `now > cancel_after`; otherwise `hold`.
 - **Oracle-based** — `external_data_ref = "oracle:id"`; release if oracle returns success; cancel if oracle returns failure or timeout.
 - **Manual** — `external_data_ref = "manual:auth"`; release or cancel only when authorized operator provides valid auth token.
 

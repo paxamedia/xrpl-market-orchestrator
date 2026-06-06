@@ -79,3 +79,70 @@ pub enum ExecutorError {
     #[error("invalid state for escrow {0}: {1}")]
     InvalidState(String, String),
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::storage::{EscrowRecord, InMemoryRegistry};
+    use chrono::Utc;
+
+    async fn registry_with(state: SettlementState) -> Arc<InMemoryRegistry> {
+        let registry = Arc::new(InMemoryRegistry::new());
+        registry
+            .insert(EscrowRecord {
+                escrow_id: "HASH:8".to_string(),
+                source_account: "rOwner".to_string(),
+                destination_account: "rDest".to_string(),
+                amount: "1000000".to_string(),
+                currency: "XRP".to_string(),
+                finish_after: None,
+                cancel_after: 2,
+                condition: "A0".to_string(),
+                condition_reference: "ref".to_string(),
+                status: Status::Locked,
+                settlement_state: state,
+                created_at: Utc::now(),
+                updated_at: Utc::now(),
+                finish_tx_hash: None,
+                cancel_tx_hash: None,
+            })
+            .await
+            .unwrap();
+        registry
+    }
+
+    fn input() -> EscrowCancelInput {
+        EscrowCancelInput {
+            owner: "rOwner".to_string(),
+            offer_sequence: 8,
+        }
+    }
+
+    #[tokio::test]
+    async fn cancels_queued_escrow() {
+        let registry = registry_with(SettlementState::QueuedCancel).await;
+        let exec = EscrowCancelExecutor::new(registry.clone(), "seed");
+        let tx = exec.execute(input()).await.unwrap();
+        assert!(tx.starts_with("CANCEL_"));
+        let got = registry.get_by_id("HASH:8").await.unwrap().unwrap();
+        assert_eq!(got.status, Status::Cancelled);
+        assert_eq!(got.cancel_tx_hash, Some(tx));
+    }
+
+    #[tokio::test]
+    async fn execute_is_idempotent() {
+        let registry = registry_with(SettlementState::QueuedCancel).await;
+        let exec = EscrowCancelExecutor::new(registry.clone(), "seed");
+        let first = exec.execute(input()).await.unwrap();
+        let second = exec.execute(input()).await.unwrap();
+        assert_eq!(first, second);
+    }
+
+    #[tokio::test]
+    async fn rejects_non_queued_state() {
+        let registry = registry_with(SettlementState::AwaitingEvaluation).await;
+        let exec = EscrowCancelExecutor::new(registry, "seed");
+        let err = exec.execute(input()).await;
+        assert!(matches!(err, Err(ExecutorError::InvalidState(_, _))));
+    }
+}
